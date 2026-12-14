@@ -262,6 +262,7 @@ img{max-width:100%;display:block}
 .proj-media .main,.proj.featured .proj-media .main{aspect-ratio:auto}
 .proj-media .main img,.proj-media .main video{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:#0B1020}
 .proj-media .main.is-video{cursor:default}
+.proj-media .main img[hidden]{display:none}  /* otherwise display:block above keeps a hidden screenshot on screen */
 .proj-media .main:hover img{transform:none}
 /* previous / next arrows over the media */
 .media-nav{
