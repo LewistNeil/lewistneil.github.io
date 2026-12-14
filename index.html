@@ -382,9 +382,30 @@ img{max-width:100%;display:block}
     transition:opacity .3s ease;
   }
   body:has(.entry:hover)::after,body:has(.entry:focus-visible)::after{opacity:1}
+
+  /* same focus effect for project, skill and certification cards */
+  .proj,.skill-card,.cert{
+    position:relative;
+    transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s ease,box-shadow .3s ease;
+  }
+  .proj:hover,.proj:has(:focus-visible),
+  .skill-card:hover,
+  .cert:hover,.cert:has(:focus-visible){
+    z-index:60;
+    border-color:rgba(86,225,240,.35);
+    box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(86,225,240,.08);
+  }
+  .skill-card:hover,.cert:hover,.cert:has(:focus-visible){transform:scale(1.05)}
+  .proj:hover,.proj:has(:focus-visible){transform:scale(1.02)}   /* big cards grow less */
+  body:has(.proj:hover)::after,body:has(.proj :focus-visible)::after,
+  body:has(.skill-card:hover)::after,
+  body:has(.cert:hover)::after,body:has(.cert :focus-visible)::after{opacity:1}
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){
-  .entry:hover,.entry:focus-visible{transform:none}
+  .entry:hover,.entry:focus-visible,
+  .proj:hover,.proj:has(:focus-visible),
+  .skill-card:hover,
+  .cert:hover,.cert:has(:focus-visible){transform:none}
 }
 
 /* ---------- credentials ---------- */
