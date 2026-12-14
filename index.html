@@ -512,6 +512,32 @@ footer .dot{margin:0 6px 0 0}
     <!-- Photos for these cards are set in PROJECT_PHOTOS near the bottom of this file. -->
     <div class="projects">
 
+      <!-- Helpdesk tool -->
+      <article class="proj featured">
+        <div class="proj-bar">
+          <span class="path">~/projects/<span>helpdesk-tool</span></span>
+          <span class="proj-tag">In use</span>
+        </div>
+        <div class="proj-media" data-project="helpdesk-tool" hidden></div>
+        <div class="proj-body">
+          <div class="lead">
+            <h3>Helpdesk Tool</h3>
+            <p class="problem">A PowerShell menu tool I built to take the repetitive, scriptable fixes off the service desk queue.</p>
+          </div>
+          <ul>
+            <li>One menu that launches my own .ps1 scripts against remote devices, straight from my machine</li>
+            <li>Interactive prompts and colour-coded OK / FAILED results, readable at a glance</li>
+            <li>New scripts designed from real ticket data: recurring fixes in Ivanti incidents become automated checks</li>
+            <li>Anything disruptive, like a reboot or service restart, asks for confirmation first</li>
+          </ul>
+          <div class="chips">
+            <span class="chip">PowerShell</span>
+            <span class="chip">Windows remoting</span>
+            <span class="chip">Ivanti ITSM</span>
+          </div>
+        </div>
+      </article>
+
       <!-- This site -->
       <article class="proj" style="grid-column:1 / -1">
         <div class="proj-bar">
@@ -749,6 +775,9 @@ footer .dot{margin:0 6px 0 0}
    Tip: 16:9 screenshots (e.g. 1600x900) fit best.
    ============================================================ */
 var PROJECT_PHOTOS = {
+  'helpdesk-tool': [
+    // {src:'img/helpdesk-tool.png', alt:'The helpdesk tool menu in PowerShell'},
+  ],
   'portfolio': [
     // {src:'img/portfolio.png', alt:'This portfolio site on desktop'},
   ]
