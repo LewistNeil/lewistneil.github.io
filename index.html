@@ -257,6 +257,8 @@ img{max-width:100%;display:block}
 .proj-media .main img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
 .proj-media .main:hover img{transform:scale(1.02)}
 .proj.featured .proj-media .main{aspect-ratio:21/9}
+.proj-media .main.is-video,.proj.featured .proj-media .main.is-video{aspect-ratio:auto;cursor:default}
+.proj-media .main video{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:#0B1020}
 .proj-thumbs{
   display:flex;gap:8px;padding:10px 14px;overflow-x:auto;
   border-top:1px solid var(--line);scrollbar-width:thin;
@@ -521,17 +523,18 @@ footer .dot{margin:0 6px 0 0}
         <div class="proj-media" data-project="helpdesk-tool" hidden></div>
         <div class="proj-body">
           <div class="lead">
-            <h3>Helpdesk Tool</h3>
-            <p class="problem">A PowerShell menu tool I built to take the repetitive, scriptable fixes off the service desk queue.</p>
+            <h3>Retail Helpdesk Tool</h3>
+            <p class="problem">A desktop app I built to take the repetitive, scriptable store fixes off the service desk queue: sign in once with an admin account, pick a tool, press F5.</p>
           </div>
           <ul>
-            <li>One menu that launches my own .ps1 scripts against remote devices, straight from my machine</li>
-            <li>Interactive prompts and colour-coded OK / FAILED results, readable at a glance</li>
-            <li>New scripts designed from real ticket data: recurring fixes in Ivanti incidents become automated checks</li>
-            <li>Anything disruptive, like a reboot or service restart, asks for confirmation first</li>
+            <li>PED / TMS Check: read-only health check of a till's card terminal, then only the fixes that match what failed, plus ready-made ticket notes</li>
+            <li>SCO Guardian Checker: finds a store's self-checkouts in Active Directory and checks, or restarts, the payment service</li>
+            <li>Till Diagnostics and Lobyco Error Cleanup: what changed on a till recently, and safe clean-up of transaction error files</li>
+            <li>Built for safety: credentials checked against the domain and held only in memory, nothing deleted or rebooted without confirmation, results exportable to CSV</li>
           </ul>
           <div class="chips">
             <span class="chip">PowerShell</span>
+            <span class="chip">Active Directory</span>
             <span class="chip">Windows remoting</span>
             <span class="chip">Ivanti ITSM</span>
           </div>
@@ -771,12 +774,17 @@ footer .dot{margin:0 6px 0 0}
    3. The first image is the cover. Add more and they appear
       as thumbnails underneath. Clicking any photo enlarges it.
 
+   A video works too: {src:'img/x.mp4', video:true, poster:'img/x.png', alt:'...'}
+   (it plays muted on a loop; the poster is shown with reduced motion).
    A project with an empty list just shows no photo.
    Tip: 16:9 screenshots (e.g. 1600x900) fit best.
    ============================================================ */
 var PROJECT_PHOTOS = {
   'helpdesk-tool': [
-    // {src:'img/helpdesk-tool.png', alt:'The helpdesk tool menu in PowerShell'},
+    {src:'img/helpdesk-tool.mp4', video:true, poster:'img/helpdesk-tool.png',
+     alt:'Screen recording: signing in to the Retail Helpdesk Tool and opening each tool'},
+    {src:'img/helpdesk-tool.png', alt:'Retail Helpdesk Tool showing the PED / TMS Check page',
+     caption:'PED / TMS Check: health check, suggested fixes and ticket notes'},
   ],
   'portfolio': [
     // {src:'img/portfolio.png', alt:'This portfolio site on desktop'},
@@ -836,16 +844,31 @@ document.getElementById('year').textContent=new Date().getFullYear();
     }
 
     box.hidden=false;
-    var main=document.createElement('button');
-    main.type='button';main.className='main';
-    main.setAttribute('aria-label','Enlarge screenshot');
+    /* a div, not a button, so a video's own controls work inside it */
+    var main=document.createElement('div');main.className='main';
     var img=document.createElement('img');
     img.loading='lazy';img.decoding='async';
     main.appendChild(img);box.appendChild(main);
+    var still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var vid=null,photos=list.filter(function(p){return !p.video});
 
     var active=0,thumbs=[];
     function select(i){
-      active=i;img.src=list[i].src;img.alt=list[i].alt||'';
+      active=i;var p=list[i];
+      if(vid){vid.pause();vid.remove();vid=null}
+      main.classList.toggle('is-video',!!p.video);
+      if(p.video){
+        img.hidden=true;main.removeAttribute('aria-label');main.removeAttribute('role');main.removeAttribute('tabindex');
+        vid=document.createElement('video');
+        vid.src=p.src;if(p.poster)vid.poster=p.poster;
+        vid.muted=true;vid.loop=true;vid.playsInline=true;vid.controls=true;
+        vid.preload='metadata';vid.setAttribute('aria-label',p.alt||'Project video');
+        if(!still){vid.autoplay=true}
+        main.appendChild(vid);
+      }else{
+        img.hidden=false;img.src=p.src;img.alt=p.alt||'';
+        main.setAttribute('aria-label','Enlarge screenshot');main.setAttribute('role','button');main.tabIndex=0;
+      }
       thumbs.forEach(function(t,k){t.setAttribute('aria-current',k===i?'true':'false')});
     }
     if(list.length>1){
@@ -853,14 +876,20 @@ document.getElementById('year').textContent=new Date().getFullYear();
       list.forEach(function(p,i){
         var b=document.createElement('button');b.type='button';
         b.setAttribute('aria-label','Show image '+(i+1)+(p.alt?': '+p.alt:''));
-        var t=document.createElement('img');t.src=p.src;t.alt='';t.loading='lazy';
+        var t=document.createElement('img');t.src=p.video?(p.poster||''):p.src;t.alt='';t.loading='lazy';
         b.appendChild(t);
         b.addEventListener('click',function(){select(i)});
         strip.appendChild(b);thumbs.push(b);
       });
       box.appendChild(strip);
     }
-    main.addEventListener('click',function(){open(list,active)});
+    main.addEventListener('click',function(e){
+      var p=list[active];if(p.video||!photos.length)return;
+      open(photos,photos.indexOf(p));
+    });
+    main.addEventListener('keydown',function(e){
+      if((e.key==='Enter'||e.key===' ')&&!list[active].video){e.preventDefault();main.click()}
+    });
     select(0);
   });
 })();
