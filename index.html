@@ -249,7 +249,7 @@ img{max-width:100%;display:block}
 }
 
 /* ---------- project photos (filled from PROJECT_PHOTOS in the script) ---------- */
-.proj-media{border-bottom:1px solid var(--line);background:#0B1020}
+.proj-media{position:relative;border-bottom:1px solid var(--line);background:#0B1020}
 .proj-media[hidden]{display:none}
 .proj-media .main{
   display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;
@@ -258,8 +258,26 @@ img{max-width:100%;display:block}
 .proj-media .main img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
 .proj-media .main:hover img{transform:scale(1.02)}
 .proj.featured .proj-media .main{aspect-ratio:21/9}
-.proj-media .main.is-video,.proj.featured .proj-media .main.is-video{aspect-ratio:auto;cursor:default}
-.proj-media .main video{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:#0B1020}
+/* cards with media show it whole (no cropping), video and screenshots alike */
+.proj-media .main,.proj.featured .proj-media .main{aspect-ratio:auto}
+.proj-media .main img,.proj-media .main video{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:#0B1020}
+.proj-media .main.is-video{cursor:default}
+.proj-media .main:hover img{transform:none}
+/* previous / next arrows over the media */
+.media-nav{
+  position:absolute;top:calc(50% - 40px);z-index:2;
+  width:42px;height:42px;display:grid;place-items:center;cursor:pointer;
+  font-family:var(--mono);font-size:18px;color:var(--text);
+  background:rgba(11,16,32,.78);border:1px solid var(--line);border-radius:50%;
+  transition:border-color .15s ease,color .15s ease,background .15s ease;
+}
+.media-nav:hover{border-color:var(--accent);color:var(--accent);background:rgba(11,16,32,.92)}
+.media-nav.prev{left:12px}
+.media-nav.next{right:12px}
+.media-count{
+  position:absolute;top:10px;right:12px;z-index:2;padding:3px 8px;border-radius:4px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);background:rgba(11,16,32,.78);
+}
 .proj-thumbs{
   display:flex;gap:8px;padding:10px 14px;overflow-x:auto;
   border-top:1px solid var(--line);scrollbar-width:thin;
@@ -290,7 +308,8 @@ img{max-width:100%;display:block}
   border:1px solid var(--line);border-radius:10px;overflow:hidden;
 }
 .lightbox::backdrop{background:rgba(5,8,14,.86);backdrop-filter:blur(4px)}
-.lightbox img{max-width:100%;max-height:calc(92vh - 56px);width:auto;margin:0 auto}
+.lightbox img,.lightbox video{display:block;max-width:100%;max-height:calc(92vh - 56px);width:auto;margin:0 auto;background:#0B1020}
+.lightbox img[hidden],.lightbox video[hidden]{display:none}
 .lb-bar{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:10px 14px;border-top:1px solid var(--line);
@@ -754,13 +773,14 @@ footer .dot{margin:0 6px 0 0}
 </footer>
 
 <!-- photo viewer (opens when a project photo is clicked) -->
-<dialog class="lightbox" id="lightbox" aria-label="Project screenshot">
+<dialog class="lightbox" id="lightbox" aria-label="Project media">
   <img id="lbImg" alt="" />
+  <video id="lbVid" muted loop playsinline controls preload="none" hidden></video>
   <div class="lb-bar">
     <span id="lbCap"></span>
     <div class="lb-nav">
-      <button type="button" id="lbPrev" aria-label="Previous image">←</button>
-      <button type="button" id="lbNext" aria-label="Next image">→</button>
+      <button type="button" id="lbPrev" aria-label="Previous">←</button>
+      <button type="button" id="lbNext" aria-label="Next">→</button>
       <button type="button" id="lbClose">close</button>
     </div>
   </div>
@@ -806,27 +826,38 @@ document.getElementById('year').textContent=new Date().getFullYear();
 (function(){
   var lb=document.getElementById('lightbox'),
       lbImg=document.getElementById('lbImg'),
+      lbVid=document.getElementById('lbVid'),
       lbCap=document.getElementById('lbCap'),
       prev=document.getElementById('lbPrev'),
       next=document.getElementById('lbNext'),
       closeBtn=document.getElementById('lbClose');
   var cur=[],idx=0;
+  var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function show(i){
     idx=(i+cur.length)%cur.length;
     var p=cur[idx];
-    lbImg.src=p.src;lbImg.alt=p.alt||'';
+    if(p.video){
+      lbImg.hidden=true;lbVid.hidden=false;
+      if(lbVid.getAttribute('src')!==p.src){lbVid.src=p.src;lbVid.poster=p.poster||''}
+      lbVid.setAttribute('aria-label',p.alt||'Project video');
+      if(!reduceMotion)lbVid.play().catch(function(){});
+    }else{
+      lbVid.pause();lbVid.hidden=true;lbImg.hidden=false;
+      lbImg.src=p.src;lbImg.alt=p.alt||'';
+    }
     lbCap.textContent=(p.caption||p.alt||'')+(cur.length>1?'  ·  '+(idx+1)+'/'+cur.length:'');
     prev.hidden=next.hidden=cur.length<2;
   }
   function open(list,i){
     cur=list;
-    if(typeof lb.showModal!=='function'){window.open(list[i].src,'_blank');return}
+    if(typeof lb.showModal!=='function'){if(!list[i].video)window.open(list[i].src,'_blank');return}
     show(i);lb.showModal();
   }
   prev.addEventListener('click',function(){show(idx-1)});
   next.addEventListener('click',function(){show(idx+1)});
   closeBtn.addEventListener('click',function(){lb.close()});
+  lb.addEventListener('close',function(){lbVid.pause()});
   lb.addEventListener('click',function(e){if(e.target===lb)lb.close()});
   lb.addEventListener('keydown',function(e){
     if(cur.length<2)return;
@@ -852,8 +883,7 @@ document.getElementById('year').textContent=new Date().getFullYear();
     var img=document.createElement('img');
     img.loading='lazy';img.decoding='async';
     main.appendChild(img);box.appendChild(main);
-    var still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var vid=null,photos=list.filter(function(p){return !p.video});
+    var still=reduceMotion,vid=null;
 
     var active=0,thumbs=[];
     function select(i){
@@ -873,6 +903,24 @@ document.getElementById('year').textContent=new Date().getFullYear();
         main.setAttribute('aria-label','Enlarge screenshot');main.setAttribute('role','button');main.tabIndex=0;
       }
       thumbs.forEach(function(t,k){t.setAttribute('aria-current',k===i?'true':'false')});
+      if(count)count.textContent=(i+1)+' / '+list.length;
+    }
+    var count=null;
+    function step(d){select((active+d+list.length)%list.length)}
+    if(list.length>1){
+      [['prev','‹','Previous'],['next','›','Next']].forEach(function(a){
+        var b=document.createElement('button');b.type='button';
+        b.className='media-nav '+a[0];b.textContent=a[1];b.setAttribute('aria-label',a[2]+' image or video');
+        b.addEventListener('click',function(){step(a[0]==='prev'?-1:1)});
+        box.appendChild(b);
+      });
+      count=document.createElement('span');count.className='media-count';count.setAttribute('aria-hidden','true');
+      box.appendChild(count);
+      box.addEventListener('keydown',function(e){
+        if(e.target.tagName==='VIDEO')return;   /* leave arrow-key seeking to the video */
+        if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}
+        if(e.key==='ArrowRight'){e.preventDefault();step(1)}
+      });
     }
     if(list.length>1){
       var strip=document.createElement('div');strip.className='proj-thumbs';
@@ -886,9 +934,9 @@ document.getElementById('year').textContent=new Date().getFullYear();
       });
       box.appendChild(strip);
     }
-    main.addEventListener('click',function(e){
-      var p=list[active];if(p.video||!photos.length)return;
-      open(photos,photos.indexOf(p));
+    main.addEventListener('click',function(){
+      if(list[active].video)return;   /* the video has its own controls (fullscreen included) */
+      open(list,active);
     });
     main.addEventListener('keydown',function(e){
       if((e.key==='Enter'||e.key===' ')&&!list[active].video){e.preventDefault();main.click()}
